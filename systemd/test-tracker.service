@@ -1,0 +1,15 @@
+[Unit]
+Description=Test Tracker (checklists for any project)
+After=network.target
+
+[Service]
+User=cory
+WorkingDirectory=/home/cory/HomeHub/TestTracker
+ExecStart=/home/cory/HomeHub/TestTracker/venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8089 --workers 1 --no-access-log
+Restart=always
+RestartSec=5
+Environment=PYTHONUNBUFFERED=1
+MemoryMax=80M
+
+[Install]
+WantedBy=multi-user.target

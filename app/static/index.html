@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test Tracker</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✅</text></svg>">
+<style>
+:root {
+  --bg: #f6f7f9; --card: #fff; --ink: #1d2330; --muted: #667085; --line: #e3e6eb;
+  --accent: #2f6fde; --done: #1f9d55; --issue: #d9480f; --skip: #8a8f98; --new: #7c3aed;
+  --chip: #eef1f5;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #12151b; --card: #1b1f27; --ink: #e6e8ec; --muted: #98a0ad; --line: #2a303b;
+    --accent: #6b9cff; --done: #3ccf7a; --issue: #ff8a4c; --skip: #7d8592; --new: #b48cff;
+    --chip: #252a34;
+  }
+}
+* { box-sizing: border-box; }
+html, body { overflow-x: hidden; }
+body { margin: 0; background: var(--bg); color: var(--ink);
+  font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+header { position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line);
+  padding: 10px 16px; }
+.wrap { max-width: 820px; margin: 0 auto; padding: 0 16px 80px; }
+header .wrap { padding: 0; display: flex; align-items: center; gap: 10px; }
+h1 { font-size: 1.15rem; margin: 0; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+a { color: var(--accent); text-decoration: none; }
+button, .btn { font: inherit; border: 1px solid var(--line); background: var(--card); color: var(--ink);
+  border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+button.danger { color: var(--issue); }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin: 12px 0; }
+.bar { height: 8px; border-radius: 4px; background: var(--chip); overflow: hidden; display: flex; }
+.bar span { display: block; height: 100%; }
+.muted { color: var(--muted); font-size: .9rem; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; margin: 12px 0 4px; }
+.chip { border-radius: 999px; padding: 4px 12px; background: var(--chip); border: 1px solid transparent; font-size: .9rem; }
+.chip.on { border-color: var(--accent); color: var(--accent); }
+.sec h2 { font-size: 1rem; margin: 0; display: flex; gap: 8px; align-items: baseline; cursor: pointer; user-select: none; }
+.sec h2 .t { flex: 1; }
+.sec .notes { margin: 8px 0 0; }
+.item { display: flex; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
+.item:first-of-type { border-top: 0; }
+.box { flex: none; width: 30px; height: 30px; border-radius: 8px; border: 2px solid var(--muted);
+  display: grid; place-items: center; font-weight: 700; cursor: pointer; background: none; padding: 0; color: #fff; }
+.st-done .box { background: var(--done); border-color: var(--done); }
+.st-issue .box { background: var(--issue); border-color: var(--issue); }
+.st-skip .box { background: var(--skip); border-color: var(--skip); }
+.st-done .txt, .st-skip .txt { color: var(--muted); }
+.body { flex: 1; min-width: 0; }
+.txt { cursor: pointer; overflow-wrap: anywhere; }
+.txt code, .notes code, .det code { background: var(--chip); padding: 0 4px; border-radius: 4px; font-size: .88em; }
+.badge { font-size: .7rem; font-weight: 700; padding: 1px 6px; border-radius: 4px; vertical-align: 2px; margin-left: 4px; }
+.badge.new { background: var(--new); color: #fff; }
+.badge.issue { background: var(--issue); color: #fff; }
+.badge.skip { background: var(--skip); color: #fff; }
+.badge.note { background: var(--chip); color: var(--muted); }
+.det { margin: 6px 0 0; padding-left: 18px; color: var(--muted); font-size: .92rem; }
+.more { margin-top: 8px; display: grid; gap: 8px; }
+.row { display: flex; gap: 6px; flex-wrap: wrap; }
+textarea, input[type=text] { width: 100%; font: inherit; color: var(--ink); background: var(--bg);
+  border: 1px solid var(--line); border-radius: 8px; padding: 8px; }
+textarea { min-height: 64px; resize: vertical; }
+.menu { position: relative; }
+.menu-list { position: absolute; right: 0; top: 110%; background: var(--card); border: 1px solid var(--line);
+  border-radius: 10px; padding: 6px; display: grid; min-width: 200px; box-shadow: 0 8px 24px rgba(0,0,0,.18); }
+[hidden] { display: none !important; }
+.menu-list button { border: 0; text-align: left; background: none; }
+.menu-list button:hover { background: var(--chip); }
+dialog { border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink);
+  width: min(640px, calc(100vw - 32px)); padding: 16px; }
+dialog::backdrop { background: rgba(0,0,0,.45); }
+dialog h3 { margin: 0 0 10px; }
+dialog textarea { min-height: 220px; font-family: ui-monospace, Consolas, monospace; font-size: .85rem; }
+.toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--ink); color: var(--bg);
+  padding: 8px 14px; border-radius: 8px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+.toast.show { opacity: .95; }
+.fab { position: fixed; right: 16px; bottom: 16px; z-index: 6; border-radius: 999px; padding: 12px 18px;
+  background: var(--issue); border-color: var(--issue); color: #fff; font-weight: 700; box-shadow: 0 6px 18px rgba(0,0,0,.3); }
+.bug { padding: 10px 0; border-top: 1px solid var(--line); }
+.bug:first-of-type { border-top: 0; }
+.bug .ttl { font-weight: 600; overflow-wrap: anywhere; }
+.bug.closed .ttl { color: var(--muted); text-decoration: line-through; }
+.badge.blocker { background: #c92a2a; color: #fff; }
+.badge.normal { background: var(--chip); color: var(--ink); }
+.badge.minor { background: var(--chip); color: var(--muted); }
+.badge.open { background: var(--issue); color: #fff; }
+.badge.fixed { background: var(--done); color: #fff; }
+.badge.closed { background: var(--skip); color: #fff; }
+.fix { margin-top: 6px; padding: 6px 10px; border-left: 3px solid var(--done); background: var(--chip); border-radius: 4px; font-size: .92rem; }
+.seg { display: flex; gap: 6px; }
+.seg button.on { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.legend { display: flex; gap: 12px; flex-wrap: wrap; }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; }
+</style>
+</head>
+<body>
+<header><div class="wrap" id="head"></div></header>
+<main class="wrap" id="main"></main>
+<dialog id="dlg"></dialog>
+<div class="toast" id="toast"></div>
+<button class="fab" id="fab" onclick="newBug()">🐞 Bug</button>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const md = s => esc(s)
+  .replace(/`([^`]+)`/g, "<code>$1</code>")
+  .replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")
+  .replace(/(^|[^*])\*([^*\s][^*]*?)\*/g, "$1<i>$2</i>");
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+};
+async function api(path, opts = {}) {
+  const r = await fetch(path, { headers: { "Content-Type": "application/json" }, ...opts,
+    body: opts.body ? JSON.stringify(opts.body) : undefined });
+  if (!r.ok) { const t = await r.text(); toast("Error: " + t.slice(0, 120)); throw new Error(t); }
+  return r.headers.get("content-type")?.includes("json") ? r.json() : r.text();
+}
+function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 1800); }
+const ago = ts => { const s = Date.now() / 1000 - ts; if (s < 90) return "just now"; if (s < 5400) return Math.round(s / 60) + " min ago";
+  if (s < 129600) return Math.round(s / 3600) + " h ago"; return new Date(ts * 1000).toLocaleDateString(); };
+function bar(k) {
+  const t = Math.max(k.total, 1), seg = (n, c) => n ? `<span style="width:${100 * n / t}%;background:var(--${c})"></span>` : "";
+  return `<div class="bar">${seg(k.done, "done")}${seg(k.issue, "issue")}${seg(k.skip, "skip")}</div>`;
+}
+const summary = k => `${k.done + k.issue + k.skip} of ${k.total} checked` + (k.issue ? ` · ${k.issue} issue${k.issue > 1 ? "s" : ""}` : "")
+  + (k.new_open ? ` · ${k.new_open} new open` : "") + (k.bugs_open ? ` · 🐞 ${k.bugs_open} open` : "")
+  + (k.bugs_fixed ? ` · ${k.bugs_fixed} fixed to check` : "");
+
+// ------------------------------------------------------------ home
+let HOME = [];
+async function home() {
+  P = null;
+  $("#head").innerHTML = `<h1>✅ Test Tracker</h1><button class="primary" onclick="newProject()">New</button>`;
+  const ps = HOME = await api("/api/projects");
+  $("#fab").hidden = !ps.length;
+  $("#main").innerHTML = (ps.length ? ps.map(p => `
+    <a class="card" style="display:block;color:inherit" href="#/p/${esc(p.slug)}">
+      <div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(p.name)}</b><span class="muted">${ago(p.updated)}</span></div>
+      <div class="muted" style="margin:4px 0 8px">${summary(p.counts)}</div>${bar(p.counts)}
+    </a>`).join("") : `<div class="card muted">No checklists yet. Tap <b>New</b> to create one, or import a markdown checklist.</div>`)
+    + `<p class="muted">Projects sync from markdown checklists: <code>## Section</code> headings and <code>- [ ] item</code> lines.
+       Re-importing keeps your checks and notes. API: <code>POST /api/projects/{slug}/import</code> with <code>{"markdown": "..."}</code>.</p>`;
+}
+function newProject() {
+  dialog(`<h3>New checklist</h3>
+    <label class="muted">Name</label><input type="text" id="np-name" placeholder="My project">
+    <p class="muted">Optional: paste a markdown checklist (or pick a .md file).</p>
+    <input type="file" id="np-file" accept=".md,.txt,text/markdown,text/plain">
+    <textarea id="np-md" placeholder="## Section&#10;- [ ] Something to test"></textarea>
+    <div class="row" style="justify-content:flex-end;margin-top:10px"><button onclick="closeDlg()">Cancel</button>
+    <button class="primary" id="np-go">Create</button></div>`);
+  fileInto("#np-file", "#np-md");
+  $("#np-go").onclick = async () => {
+    const name = $("#np-name").value.trim(), text = $("#np-md").value;
+    if (!name) return toast("Give it a name");
+    const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    if (text.trim()) await api(`/api/projects/${slug}/import`, { method: "POST", body: { markdown: text, name } });
+    else await api("/api/projects", { method: "POST", body: { name } });
+    closeDlg(); location.hash = "#/p/" + slug;
+  };
+}
+function fileInto(fileSel, taSel) {
+  $(fileSel).onchange = async e => { const f = e.target.files[0]; if (f) $(taSel).value = await f.text(); };
+}
+function dialog(html) { const d = $("#dlg"); d.innerHTML = html; d.showModal(); }
+function closeDlg() { $("#dlg").close(); }
+
+// ------------------------------------------------------------ project
+let P = null, filter = "all";
+const openItems = new Set();
+async function project(slug, keepScroll) {
+  const y = scrollY;
+  P = await api(`/api/projects/${encodeURIComponent(slug)}`);
+  $("#fab").hidden = false;
+  filter = store.get("filter:" + slug, "all");
+  document.title = P.name + " · Test Tracker";
+  $("#head").innerHTML = `<a href="#/" aria-label="Back">←</a><h1>${esc(P.name)}</h1>
+    <div class="menu"><button onclick="toggleMenu(event)">⋯</button><div class="menu-list" id="menu" hidden>
+      <button onclick="addItem()">Add an item</button>
+      <button onclick="importMd()">Import / update from markdown</button>
+      <button onclick="window.open('/api/projects/${esc(P.slug)}/export.md')">Export results (markdown)</button>
+      <button onclick="renameProject()">Rename</button>
+      <button onclick="resetPass()">Start a fresh pass (uncheck all)</button>
+      <button class="danger" onclick="deleteProject()">Delete checklist</button>
+    </div></div>`;
+  render();
+  if (keepScroll) scrollTo(0, y);
+}
+function toggleMenu(e) { e.stopPropagation(); const m = $("#menu"); m.hidden = !m.hidden; }
+document.addEventListener("click", () => { const m = $("#menu"); if (m) m.hidden = true; });
+
+const FILTERS = { all: "All", open: "Open", new: "NEW", issue: "Issues", done: "Checked", bugs: "🐞 Bugs" };
+function keep(i) {
+  if (filter === "open") return i.status === "open";
+  if (filter === "new") return i.is_new;
+  if (filter === "issue") return i.status === "issue" || (i.note && i.status !== "done");
+  if (filter === "done") return i.status !== "open";
+  return true;
+}
+function render() {
+  const k = P.counts, collapsed = store.get("collapsed:" + P.slug, {});
+  let html = `<div class="card"><div class="muted" style="margin-bottom:8px">${summary(k)} · updated ${ago(P.updated)}</div>${bar(k)}
+    <div class="legend muted" style="margin-top:8px;font-size:.8rem">
+      <span><i class="dot" style="background:var(--done)"></i>done</span><span><i class="dot" style="background:var(--issue)"></i>issue</span>
+      <span><i class="dot" style="background:var(--skip)"></i>skipped</span><span>Tap a box to check it; tap the text for notes.</span></div>
+    ${P.intro ? `<details style="margin-top:8px"><summary class="muted">About this list</summary><div class="notes muted">${P.intro.split("\n").map(md).join("<br>")}</div></details>` : ""}
+    </div><div class="chips">${Object.entries(FILTERS).map(([f, l]) =>
+      `<button class="chip ${f === filter ? "on" : ""}" onclick="setFilter('${f}')">${l}${f === "bugs" && P.counts.bugs_open + P.counts.bugs_fixed ? ` (${P.counts.bugs_open + P.counts.bugs_fixed})` : ""}</button>`).join("")}</div>`;
+  if (filter === "bugs") { $("#main").innerHTML = html + bugsHtml(); return; }
+  let shown = 0;
+  for (const s of P.sections) {
+    const its = s.items.filter(keep);
+    if (!its.length && filter !== "all") continue;
+    const left = s.items.filter(i => i.status === "open").length;
+    const key = s.title, closed = collapsed[key] ?? false;
+    shown += its.length;
+    html += `<section class="card sec"><h2 onclick="toggleSec(${JSON.stringify(key).replace(/"/g, "&quot;")})">
+      <span>${closed ? "▸" : "▾"}</span><span class="t">${md(s.title)}</span><span class="muted">${s.items.length - left}/${s.items.length}</span></h2>`;
+    if (!closed) {
+      if (s.notes && filter === "all") html += `<div class="notes muted">${s.notes.split("\n").map(md).join("<br>")}</div>`;
+      html += its.map(itemHtml).join("");
+    }
+    html += `</section>`;
+  }
+  if (!shown && filter !== "all") html += `<div class="card muted">Nothing here.</div>`;
+  if (P.removed.length) html += `<details class="card"><summary class="muted">${P.removed.length} item(s) no longer in the source file</summary>
+    ${P.removed.map(itemHtml).join("")}</details>`;
+  $("#main").innerHTML = html;
+}
+function itemHtml(i) {
+  const open = openItems.has(i.id), sym = { open: "", done: "✓", issue: "!", skip: "–" }[i.status];
+  return `<div class="item st-${i.status}" id="it-${i.id}">
+    <button class="box" aria-label="Check" onclick="tick(${i.id})">${sym}</button>
+    <div class="body"><div class="txt" onclick="expand(${i.id})">${md(i.text)}${i.is_new ? '<span class="badge new">NEW</span>' : ""}
+      ${i.status === "issue" ? '<span class="badge issue">ISSUE</span>' : ""}${i.status === "skip" ? '<span class="badge skip">SKIPPED</span>' : ""}
+      ${i.note && !open ? '<span class="badge note">📝 note</span>' : ""}</div>
+      ${i.details.length && (open || filter === "all") ? `<ul class="det">${i.details.map(d => `<li>${md(d)}</li>`).join("")}</ul>` : ""}
+      ${open ? `<div class="more"><textarea id="note-${i.id}" placeholder="Notes (saved automatically)" oninput="noteLater(${i.id})" onblur="saveNote(${i.id})">${esc(i.note)}</textarea>
+        <div class="row">${["done", "issue", "skip", "open"].filter(s => s !== i.status).map(s =>
+          `<button onclick="setStatus(${i.id},'${s}')">${{ done: "✓ Done", issue: "! Issue", skip: "– Skip", open: "Reopen" }[s]}</button>`).join("")}
+          <button onclick="newBug(${i.id})">🐞 Bug</button>
+          ${i.manual ? `<button class="danger" onclick="delItem(${i.id})">Delete</button>` : ""}</div>
+        ${i.completed && i.status !== "open" ? `<span class="muted">Marked ${ago(i.completed)}</span>` : ""}</div>` : ""}
+    </div></div>`;
+}
+const find = id => P.sections.flatMap(s => s.items).concat(P.removed).find(i => i.id === id);
+function setFilter(f) { filter = f; store.set("filter:" + P.slug, f); render(); }
+function toggleSec(t) { const c = store.get("collapsed:" + P.slug, {}); c[t] = !c[t]; store.set("collapsed:" + P.slug, c); render(); }
+function expand(id) { openItems.has(id) ? openItems.delete(id) : openItems.add(id); rerenderItem(id); }
+function rerenderItem(id) { const el = $("#it-" + id), i = find(id); if (el && i) el.outerHTML = itemHtml(i); }
+async function setStatus(id, status) {
+  const i = find(id), before = i.status;
+  P.counts[before]--; P.counts[status]++;
+  if (i.is_new) P.counts.new_open += (status === "open") - (before === "open");
+  Object.assign(i, await api(`/api/items/${id}`, { method: "PATCH", body: { status } }));
+  render();
+}
+const tick = id => setStatus(id, find(id).status === "open" ? "done" : "open");
+const timers = {};
+function noteLater(id) { clearTimeout(timers[id]); timers[id] = setTimeout(() => saveNote(id), 1200); }
+async function saveNote(id) {
+  clearTimeout(timers[id]);
+  const ta = $("#note-" + id), i = find(id);
+  if (!ta || ta.value === i.note) return;
+  i.note = ta.value;
+  await api(`/api/items/${id}`, { method: "PATCH", body: { note: i.note } });
+  toast("Note saved");
+}
+async function delItem(id) { if (!confirm("Delete this item?")) return; await api(`/api/items/${id}`, { method: "DELETE" }); project(P.slug, true); }
+function addItem() {
+  const secs = P.sections.map(s => `<option>${esc(s.title)}</option>`).join("");
+  dialog(`<h3>Add an item</h3><label class="muted">Section</label>
+    <input type="text" id="ai-sec" list="ai-secs" value="Added"><datalist id="ai-secs">${secs}</datalist>
+    <label class="muted">What to test</label><textarea id="ai-text" style="min-height:80px;font-family:inherit"></textarea>
+    <div class="row" style="justify-content:flex-end;margin-top:10px"><button onclick="closeDlg()">Cancel</button>
+    <button class="primary" id="ai-go">Add</button></div>`);
+  $("#ai-go").onclick = async () => {
+    const text = $("#ai-text").value.trim(); if (!text) return;
+    await api(`/api/projects/${P.slug}/items`, { method: "POST", body: { section: $("#ai-sec").value, text } });
+    closeDlg(); project(P.slug, true);
+  };
+}
+function importMd() {
+  dialog(`<h3>Update from markdown</h3><p class="muted">Matching items keep their checks and notes. New items are added;
+    items missing from the file move to "no longer in the source file".</p>
+    <input type="file" id="im-file" accept=".md,.txt,text/markdown,text/plain"><textarea id="im-md"></textarea>
+    <div class="row" style="justify-content:flex-end;margin-top:10px"><button onclick="closeDlg()">Cancel</button>
+    <button class="primary" id="im-go">Import</button></div>`);
+  fileInto("#im-file", "#im-md");
+  $("#im-go").onclick = async () => {
+    const r = await api(`/api/projects/${P.slug}/import`, { method: "POST", body: { markdown: $("#im-md").value } });
+    closeDlg(); toast(`${r.added} added, ${r.updated} kept, ${r.removed} removed`); project(P.slug, true);
+  };
+}
+async function renameProject() { const n = prompt("New name", P.name); if (!n) return;
+  await api(`/api/projects/${P.slug}`, { method: "PATCH", body: { name: n } }); project(P.slug, true); }
+async function resetPass() { if (!confirm("Uncheck every item and clear all notes? Export the results first if you want them.")) return;
+  await api(`/api/projects/${P.slug}/reset`, { method: "POST" }); project(P.slug); }
+async function deleteProject() { if (!confirm(`Delete "${P.name}" and all its checks and notes?`)) return;
+  await api(`/api/projects/${P.slug}`, { method: "DELETE" }); location.hash = "#/"; }
+
+// ------------------------------------------------------------ bugs
+function bugsHtml() {
+  if (!P.bugs.length) return `<div class="card muted">No bugs yet. Tap <b>🐞 Bug</b> any time to log one.</div>`;
+  const groups = [["open", "Open"], ["fixed", "Fixed: check these"], ["closed", "Closed"]];
+  return groups.map(([st, label]) => {
+    const bs = P.bugs.filter(b => b.status === st);
+    if (!bs.length) return "";
+    if (st === "closed") return `<details class="card"><summary class="muted">${label} (${bs.length})</summary>${bs.map(bugHtml).join("")}</details>`;
+    return `<section class="card"><h2 style="font-size:1rem;margin:0 0 4px">${label} (${bs.length})</h2>${bs.map(bugHtml).join("")}</section>`;
+  }).join("");
+}
+function bugHtml(b) {
+  const acts = { open: [["fixed", "Mark fixed"], ["closed", "Close"]], fixed: [["closed", "✓ Confirmed fixed"], ["open", "Still broken"]],
+    closed: [["open", "Reopen"]] }[b.status];
+  return `<div class="bug ${b.status}"><div class="ttl">#${b.id} ${esc(b.title)}
+      <span class="badge ${b.severity}">${b.severity}</span>${b.status !== "open" ? `<span class="badge ${b.status}">${b.status}</span>` : ""}</div>
+    ${b.item_text ? `<div class="muted" style="font-size:.85rem">on: ${md(b.item_text.slice(0, 90))}</div>` : ""}
+    ${b.details ? `<div class="det" style="padding:0;white-space:pre-wrap">${esc(b.details)}</div>` : ""}
+    ${b.fix_note ? `<div class="fix"><b>Fix:</b> ${md(b.fix_note)}</div>` : ""}
+    <div class="row" style="margin-top:8px">${acts.map(([s, l]) => `<button onclick="bugStatus(${b.id},'${s}')">${l}</button>`).join("")}
+      <button onclick="newBug(null, ${b.id})">Edit</button><span class="muted" style="align-self:center">${ago(b.created)}</span></div></div>`;
+}
+async function bugStatus(id, status) {
+  await api(`/api/bugs/${id}`, { method: "PATCH", body: { status } });
+  project(P.slug, true);
+}
+function newBug(itemId = null, editId = null) {
+  const b = editId ? P.bugs.find(x => x.id === editId) : null;
+  const item = itemId ? find(itemId) : null;
+  const pick = !P ? `<label class="muted">Project</label><select id="bg-proj" style="width:100%;font:inherit;padding:8px;border-radius:8px;
+      background:var(--bg);color:var(--ink);border:1px solid var(--line)">${HOME.map(p => `<option value="${esc(p.slug)}">${esc(p.name)}</option>`).join("")}</select>` : "";
+  let sev = b ? b.severity : "normal";
+  dialog(`<h3>${b ? "Edit bug #" + b.id : "Log a bug"}</h3>${pick}
+    ${item ? `<p class="muted" style="margin:0 0 8px">On: ${md(item.text.slice(0, 100))}</p>` : ""}
+    <label class="muted">What happened?</label><input type="text" id="bg-title" value="${b ? esc(b.title) : ""}" placeholder="Short summary" enterkeyhint="send">
+    <label class="muted">Details (optional): where, what you did, what you expected</label>
+    <textarea id="bg-det" style="min-height:90px;font-family:inherit;font-size:1rem">${b ? esc(b.details) : ""}</textarea>
+    <div class="seg" style="margin-top:8px">${["minor", "normal", "blocker"].map(s => `<button data-s="${s}" class="${s === sev ? "on" : ""}">${s}</button>`).join("")}</div>
+    <div class="row" style="justify-content:flex-end;margin-top:12px">
+      ${b ? `<button class="danger" id="bg-del" style="margin-right:auto">Delete</button>` : ""}
+      <button onclick="closeDlg()">Cancel</button><button class="primary" id="bg-go">${b ? "Save" : "Log bug"}</button></div>`);
+  document.querySelectorAll(".seg button").forEach(x => x.onclick = () => {
+    sev = x.dataset.s; document.querySelectorAll(".seg button").forEach(y => y.classList.toggle("on", y === x)); });
+  setTimeout(() => $("#bg-title").focus(), 50);
+  const go = async () => {
+    const title = $("#bg-title").value.trim(); if (!title) return toast("Add a short summary");
+    const body = { title, details: $("#bg-det").value.trim(), severity: sev };
+    if (b) await api(`/api/bugs/${b.id}`, { method: "PATCH", body });
+    else {
+      const slug = P ? P.slug : $("#bg-proj").value;
+      await api(`/api/projects/${encodeURIComponent(slug)}/bugs`, { method: "POST", body: { ...body, item_id: itemId } });
+    }
+    closeDlg(); toast(b ? "Saved" : "Bug logged");
+    P ? project(P.slug, true) : home();
+  };
+  $("#bg-go").onclick = go;
+  $("#bg-title").onkeydown = e => { if (e.key === "Enter") go(); };
+  if (b) $("#bg-del").onclick = async () => { if (!confirm("Delete this bug?")) return;
+    await api(`/api/bugs/${b.id}`, { method: "DELETE" }); closeDlg(); project(P.slug, true); };
+}
+
+// ------------------------------------------------------------ router
+function route() {
+  const m = location.hash.match(/^#\/p\/(.+)$/);
+  openItems.clear(); scrollTo(0, 0);
+  (m ? project(decodeURIComponent(m[1])) : home()).catch(e => console.error(e));
+}
+addEventListener("hashchange", route);
+document.addEventListener("visibilitychange", () => { if (!document.hidden && P && location.hash.startsWith("#/p/")) project(P.slug, true); });
+route();
+</script>
+</body>
+</html>
