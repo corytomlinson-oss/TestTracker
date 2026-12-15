@@ -16,6 +16,9 @@ doc. When the file changes, you push it again: new items appear, and anything yo
   optional details, and a severity (minor, normal, or blocker). An item's own 🐞 button links the bug to that item.
   Bugs go from open, to fixed (Claude marks them with a note on the fix), to closed once you confirm. "Still broken"
   reopens a bug.
+- **Pictures:** an item's detail can be a picture, `![caption](path/to/shot.png)` with the path relative to the
+  markdown file. `sync_checklist.py push` uploads it (stored in `data/media/<slug>/`, served at `/media/<slug>/<file>`)
+  and the item shows it; tap it to open it full size. Good for art or screenshots to review.
 - **The ⋯ menu:** add an item by hand, update from markdown, export results, rename, start a fresh pass, or delete.
 
 ## The markdown format

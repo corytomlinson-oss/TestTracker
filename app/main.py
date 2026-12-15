@@ -1,10 +1,11 @@
 """TestTracker: checklists for any project, imported from markdown and checked off on a phone."""
 import os
 import re
+import shutil
 import time
 from contextlib import asynccontextmanager
 
-from fastapi import Body, FastAPI, HTTPException
+from fastapi import Body, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, PlainTextResponse
 
 from . import db
@@ -19,6 +20,10 @@ async def _lifespan(_app):
 app = FastAPI(title="TestTracker", lifespan=_lifespan)
 STATIC = os.path.join(os.path.dirname(__file__), "static")
 STATUSES = ("open", "done", "issue", "skip")
+# Pictures for checklist items (screenshots to review), next to the database so a deploy of app/ keeps them.
+MEDIA = os.environ.get("TESTTRACKER_MEDIA", os.path.join(os.path.dirname(os.path.abspath(db.DB_PATH)), "media"))
+MEDIA_TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif", ".webp": "image/webp"}
+MEDIA_MAX = 8 * 1024 * 1024
 
 
 def slugify(s: str) -> str:
@@ -135,7 +140,46 @@ def delete_project(slug: str):
         c.execute("DELETE FROM items WHERE project_id = ?", (p["id"],))
         c.execute("DELETE FROM sections WHERE project_id = ?", (p["id"],))
         c.execute("DELETE FROM projects WHERE id = ?", (p["id"],))
+    shutil.rmtree(_media_dir(slug), ignore_errors=True)
     return {"ok": True}
+
+
+# ---------------------------------------------------------------- media (pictures in items)
+
+def _media_dir(slug: str) -> str:
+    return os.path.join(MEDIA, slugify(slug))
+
+
+def _media_path(slug: str, name: str) -> str:
+    ext = os.path.splitext(name)[1].lower()
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,120}", name) or ext not in MEDIA_TYPES:
+        raise HTTPException(400, "Use a plain file name ending in .png, .jpg, .gif or .webp")
+    return os.path.join(_media_dir(slug), name)
+
+
+@app.put("/api/projects/{slug}/media/{name}")
+async def upload_media(slug: str, name: str, request: Request):
+    """Store a picture; markdown can then show it with ![caption](/media/<slug>/<name>)."""
+    path = _media_path(slug, name)
+    with db.conn() as c:
+        _project(c, slug)
+    data = await request.body()
+    if not data or len(data) > MEDIA_MAX:
+        raise HTTPException(400, "Empty or larger than 8 MB")
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path + ".tmp", "wb") as f:
+        f.write(data)
+    os.replace(path + ".tmp", path)
+    return {"url": f"/media/{slugify(slug)}/{name}", "bytes": len(data)}
+
+
+@app.get("/media/{slug}/{name}", include_in_schema=False)
+def get_media(slug: str, name: str):
+    path = _media_path(slug, name)
+    if not os.path.isfile(path):
+        raise HTTPException(404, "No such picture")
+    return FileResponse(path, media_type=MEDIA_TYPES[os.path.splitext(name)[1].lower()],
+                        headers={"Cache-Control": "no-cache"})
 
 
 @app.post("/api/projects/{slug}/reset")

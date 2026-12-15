@@ -58,6 +58,7 @@ button.danger { color: var(--issue); }
 .badge.issue { background: var(--issue); color: #fff; }
 .badge.skip { background: var(--skip); color: #fff; }
 .badge.note { background: var(--chip); color: var(--muted); }
+.shot { display: block; max-width: 100%; height: auto; image-rendering: pixelated; border-radius: 6px; margin: 6px 0; background: #000; }
 .det { margin: 6px 0 0; padding-left: 18px; color: var(--muted); font-size: .92rem; }
 .more { margin-top: 8px; display: grid; gap: 8px; }
 .row { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -107,6 +108,8 @@ dialog textarea { min-height: 220px; font-family: ui-monospace, Consolas, monosp
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const md = s => esc(s)
+  .replace(/!\[([^\]]*)\]\((\/media\/[A-Za-z0-9._\/-]+)\)/g,
+    '<a href="$2" target="_blank" onclick="event.stopPropagation()"><img class="shot" src="$2" alt="$1" loading="lazy"></a>')
   .replace(/`([^`]+)`/g, "<code>$1</code>")
   .replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")
   .replace(/(^|[^*])\*([^*\s][^*]*?)\*/g, "$1<i>$2</i>");

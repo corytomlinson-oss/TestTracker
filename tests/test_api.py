@@ -43,3 +43,19 @@ def test_bugs():
         md = c.get("/api/projects/bugproj/export.md").text
         assert "[fixed, blocker]** Crash on boss" in md and "Fix: null check" in md
         assert c.post("/api/projects/bugproj/bugs", json={"title": "x", "severity": "huge"}).status_code == 400
+
+
+def test_media():
+    with TestClient(app) as c:
+        c.post("/api/projects/pics/import", json={"markdown": V1})
+        png = b"\x89PNG\r\n\x1a\nfake"
+        r = c.put("/api/projects/pics/media/shot_1.png", content=png).json()
+        assert r["url"] == "/media/pics/shot_1.png"
+        g = c.get("/media/pics/shot_1.png")
+        assert g.status_code == 200 and g.content == png and g.headers["content-type"] == "image/png"
+        assert c.put("/api/projects/pics/media/..%2Fx.png", content=png).status_code in (400, 404)
+        assert c.put("/api/projects/pics/media/a.exe", content=png).status_code == 400
+        assert c.put("/api/projects/nope/media/a.png", content=png).status_code == 404
+        assert c.get("/media/pics/missing.png").status_code == 404
+        c.delete("/api/projects/pics")
+        assert c.get("/media/pics/shot_1.png").status_code == 404
