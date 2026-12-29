@@ -16,7 +16,7 @@ import re
 import sys
 import urllib.request
 
-URL = os.environ.get("TESTTRACKER_URL", "http://webpi.local:8089")
+URL = os.environ.get("TESTTRACKER_URL", "http://homehub.local:8089")
 
 
 def main() -> int:
